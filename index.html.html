@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BIDENT — Стоматологический интернет-магазин</title>
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключение шрифта Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Подключение библиотеки генерации QR-кодов -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #f8fafc;
+        }
+        /* Скрытие полосы прокрутки для горизонтального меню категорий */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Плавное появление модальных окон и шторок */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 pb-24 select-none sm:select-auto">
+
+    <!-- ВЕРХНЯЯ ШАПКА (Sticky Header) -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+        <div class="max-w-3xl mx-auto px-4 pt-3 pb-2.5">
+            <!-- Строка логотипа, валюты и кнопки QR -->
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center text-white shadow-md shadow-teal-500/20">
+                        <!-- Иконка зуба (SVG) -->
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3c-2.5 0-4.5 1-5.5 2.5C5.2 7.5 5 10.5 6 14c.8 2.8 1.5 6 3 6s1.8-3 3-3 1.5 3 3 3 2.2-3.2 3-6c1-3.5.8-6.5-.5-8.5C16.5 4 14.5 3 12 3z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="font-bold text-lg tracking-tight text-slate-900 leading-none">BIDENT</h1>
+                            <span id="admin-badge" class="hidden text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">Админ</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">Всё для стоматологии</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <!-- Переключатель валюты -->
+                    <select id="currency-select" aria-label="Выбор валюты" class="bg-slate-100 hover:bg-slate-200/70 text-slate-700 text-xs font-semibold rounded-xl px-2.5 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+                        <option value="KGS">KGS (сом)</option>
+                        <option value="RUB">RUB (₽)</option>
+                        <option value="USD">USD ($)</option>
+                    </select>
+
+                    <!-- Кнопка QR-кода -->
+                    <button onclick="openModal('qr-modal')" class="flex items-center gap-1.5 bg-teal-50 hover:bg-teal-100 active:scale-95 text-teal-700 font-semibold text-xs px-3 py-2 rounded-xl border border-teal-200 transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="7" height="7" rx="1"/>
+                            <rect x="14" y="3" width="7" height="7" rx="1"/>
+                            <rect x="3" y="14" width="7" height="7" rx="1"/>
+                            <path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/>
+                        </svg>
+                        <span>QR-код</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Строка поиска -->
+            <div class="relative">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                </svg>
+                <input type="text" id="search-input" placeholder="Поиск по названию, артикулу или бренду..." class="w-full bg-slate-100/90 text-sm text-slate-800 placeholder-slate-400 pl-10 pr-9 py-2.5 rounded-xl border border-transparent focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition">
+                <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Горизонтальный скролл категорий -->
+            <div id="categories-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2.5 pb-0.5">
+                <!-- Категории рендерятся через JS -->
+            </div>
+        </div>
+    </header>
+
+    <!-- ПАНЕЛЬ ИНСТРУМЕНТОВ АДМИНИСТРАТОРА (видна только в режиме админа) -->
+    <section id="admin-toolbar" class="hidden max-w-3xl mx-auto px-4 pt-4">
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                    <h2 class="font-bold text-sm text-amber-900">Режим редактирования каталога</h2>
+                </div>
+                <button onclick="logoutAdmin()" class="text-xs font-semibold text-amber-700 hover:text-amber-900 underline">Выйти из админки</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <button onclick="openProductForm()" class="col-span-2 sm:col-span-2 flex items-center justify-center gap-1.5 bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white font-semibold text-xs py-2.5 px-3 rounded-xl shadow-sm transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+                    <span>Добавить товар</span>
+                </button>
+                <button onclick="downloadSiteHTML()" class="col-span-2 sm:col-span-2 flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-semibold text-xs py-2.5 px-3 rounded-xl shadow-sm transition">
+                    <svg class="w-4 h-4 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                    <span>Скачать сайт (index.html)</span>
+                </button>
+                <button onclick="openModal('backup-modal')" class="flex items-center justify-center gap-1.5 bg-white hover:bg-amber-100/60 text-slate-700 font-semibold text-xs py-2.5 px-3 rounded-xl border border-amber-200 transition">
+                    <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                    <span>База / JSON</span>
+                </button>
+                <button onclick="openModal('settings-modal')" class="flex items-center justify-center gap-1.5 bg-white hover:bg-amber-100/60 text-slate-700 font-semibold text-xs py-2.5 px-3 rounded-xl border border-amber-200 transition">
+                    <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    <span>Настройки</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ОСНОВНОЙ КАТАЛОГ ТОВАРОВ -->
+    <main class="max-w-3xl mx-auto px-4 pt-4">
+        <div class="flex items-center justify-between mb-3">
+            <span id="catalog-count" class="text-xs font-medium text-slate-500">Загрузка товаров...</span>
+            <select id="sort-select" aria-label="Сортировка" class="text-xs text-slate-600 bg-transparent font-medium focus:outline-none">
+                <option value="default">По умолчанию</option>
+                <option value="price-asc">Сначала дешевле</option>
+                <option value="price-desc">Сначала дороже</option>
+                <option value="available">Только в наличии</option>
+            </select>
+        </div>
+
+        <!-- Сетка карточек товаров (2 колонки на мобильном, 3 на планшете/ПК) -->
+        <div id="products-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+            <!-- Карточки товаров генерируются скриптом -->
+        </div>
+
+        <!-- Пустое состояние при поиске -->
+        <div id="empty-state" class="hidden text-center py-14 px-4">
+            <div class="w-16 h-16 mx-auto bg-slate-100 rounded-full flex items-center justify-center text-slate-400 mb-3">
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </div>
+            <h3 class="font-bold text-slate-800 text-base">Ничего не найдено</h3>
+            <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto">Попробуйте изменить поисковый запрос или выбрать другую категорию стоматологических материалов.</p>
+            <button onclick="resetFilters()" class="mt-4 bg-teal-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">Показать все товары</button>
+        </div>
+    </main>
+
+    <!-- НИЖНЯЯ ФИКСИРОВАННАЯ ПАНЕЛЬ НАВИГАЦИИ (Mobile Bottom Bar) -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-2.5 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+        <div class="max-w-3xl mx-auto flex items-center gap-2.5">
+            <!-- Кнопка Режим Админа -->
+            <button id="admin-toggle-btn" onclick="handleAdminButtonClick()" class="flex flex-col items-center justify-center px-3.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 active:scale-95 text-slate-700 transition shrink-0">
+                <svg class="w-5 h-5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+                <span id="admin-btn-label" class="text-[10px] font-semibold mt-0.5">Админ</span>
+            </button>
+
+            <!-- Кнопка Корзины -->
+            <button onclick="openCartDrawer()" class="flex-1 flex items-center justify-between bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 active:scale-[0.99] text-white px-4 py-3 rounded-2xl shadow-lg shadow-teal-600/25 transition">
+                <div class="flex items-center gap-2.5">
+                    <div class="relative">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+                            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+                        </svg>
+                        <span id="cart-badge" class="absolute -top-2 -right-2 bg-amber-400 text-slate-900 text-[10px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+                    </div>
+                    <span class="font-semibold text-sm">Корзина</span>
+                </div>
+                <span id="cart-total-bar" class="font-bold text-sm tracking-tight">0 сом</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- МОДАЛЬНОЕ ОКНО: ДЕТАЛЬНЫЙ ПРОСМОТР ТОВАРА -->
+    <!-- ===================================================================== -->
+    <div id="product-detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl animate-slide-up max-h-[90vh] flex flex-col">
+            <div class="relative bg-slate-50 h-56 sm:h-64 flex items-center justify-center p-4 border-b border-slate-100">
+                <button onclick="closeModal('product-detail-modal')" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 shadow-md flex items-center justify-center text-slate-600 hover:text-slate-900">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+                <div id="detail-image-container" class="w-full h-full flex items-center justify-center"></div>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="detail-category" class="text-xs font-semibold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg"></span>
+                    <span id="detail-sku" class="text-xs text-slate-400 font-mono"></span>
+                </div>
+                <h3 id="detail-title" class="font-bold text-lg text-slate-900 leading-snug"></h3>
+                <div class="flex items-center gap-3">
+                    <span id="detail-price" class="font-extrabold text-xl text-teal-700"></span>
+                    <span id="detail-stock" class="text-xs font-semibold px-2.5 py-0.5 rounded-full"></span>
+                </div>
+                <p id="detail-desc" class="text-sm text-slate-600 leading-relaxed pt-1"></p>
+            </div>
+            <div class="p-4 border-t border-slate-100 bg-slate-50/70">
+                <button id="detail-add-btn" class="w-full bg-teal-600 hover:bg-teal-700 active:scale-[0.99] text-white font-bold py-3.5 rounded-2xl shadow-md shadow-teal-600/20 transition">
+                    Добавить в корзину
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ВЫЕЗЖАЮЩАЯ ШТОРКА КОРЗИНЫ И ОФОРМЛЕНИЯ ЗАКАЗА -->
+    <!-- ===================================================================== -->
+    <div id="cart-drawer" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl animate-slide-up max-h-[92vh] flex flex-col">
+            <!-- Заголовок корзины -->
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h2 class="font-bold text-lg text-slate-900">Ваш заказ</h2>
+                    <p class="text-xs text-slate-500">Проверьте список материалов перед отправкой</p>
+                </div>
+                <button onclick="closeModal('cart-drawer')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Содержимое корзины -->
+            <div class="p-5 overflow-y-auto space-y-4 flex-1">
+                <div id="cart-items-list" class="space-y-3">
+                    <!-- Позиции корзины -->
+                </div>
+
+                <!-- Форма данных клиники / врача -->
+                <div id="checkout-form-section" class="hidden pt-3 border-t border-slate-200 space-y-3">
+                    <h3 class="font-bold text-sm text-slate-800">Данные для доставки</h3>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">ФИО врача или название клиники *</label>
+                        <input type="text" id="order-name" placeholder="Например: Д-р Асанов / Клиника ДентаЛюкс" class="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Телефон для связи *</label>
+                        <input type="tel" id="order-phone" placeholder="+996 (___) __-__-__" class="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Адрес доставки или комментарий</label>
+                        <textarea id="order-address" rows="2" placeholder="Улица, кабинет, удобное время доставки..." class="w-full text-sm px-3.5 py-2 rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Итого и кнопки отправки -->
+            <div id="cart-footer" class="p-4 border-t border-slate-200 bg-slate-50 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-medium text-slate-600">Итого к оплате:</span>
+                    <span id="drawer-total-sum" class="text-lg font-extrabold text-slate-900">0 сом</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button onclick="sendOrderWhatsApp()" class="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm py-3 px-4 rounded-xl shadow-md shadow-emerald-600/20 transition">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg>
+                        <span>Отправить в WhatsApp</span>
+                    </button>
+                    <button onclick="copyOrderForTelegram()" class="flex items-center justify-center gap-2 bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white font-bold text-sm py-3 px-4 rounded-xl shadow-md shadow-sky-600/20 transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <span>Скопировать для Telegram</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- МОДАЛЬНОЕ ОКНО: ВХОД В РЕЖИМ АДМИНИСТРАТОРА (PIN) -->
+    <!-- ===================================================================== -->
+    <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+        <div class="bg-white w-full max-w-xs rounded-3xl p-6 shadow-2xl text-center space-y-4">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <div>
+                <h3 class="font-bold text-lg text-slate-900">Режим администратора</h3>
+                <p class="text-xs text-slate-500 mt-1">Введите PIN-код для редактирования товаров и цен</p>
+            </div>
+            <input type="password" id="admin-pin-input" maxlength="8" inputmode="numeric" placeholder="••••" class="w-full text-center text-2xl tracking-[0.5em] font-bold py-3 rounded-2xl border border-slate-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none">
+            <p class="text-[11px] text-slate-400 bg-slate-100 py-1.5 px-2.5 rounded-lg">PIN по умолчанию для теста: <strong class="text-slate-700">1234</strong></p>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button onclick="closeModal('admin-login-modal')" class="py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm">Отмена</button>
+                <button onclick="verifyAdminPin()" class="py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm">Войти</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- МОДАЛЬНОЕ ОКНО: ДОБАВЛЕНИЕ / РЕДАКТИРОВАНИЕ ТОВАРА -->
+    <!-- ===================================================================== -->
+    <div id="product-form-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl animate-slide-up max-h-[92vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="form-modal-title" class="font-bold text-lg text-slate-900">Новый товар</h3>
+                <button onclick="closeModal('product-form-modal')" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="product-form" onsubmit="saveProduct(event)" class="p-5 overflow-y-auto space-y-3.5">
+                <input type="hidden" id="edit-product-id">
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Название товара *</label>
+                    <input type="text" id="prod-name" required placeholder="Например: Услуги Filtek Z250 (A2, 4г)" class="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-teal-500 focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Цена (в базовой валюте) *</label>
+                        <input type="number" id="prod-price" required min="1" step="any" placeholder="1850" class="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-teal-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Артикул (SKU)</label>
+                        <input type="text" id="prod-sku" placeholder="3M-6020A2" class="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-teal-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Категория *</label>
+                        <select id="prod-category" class="w-full text-sm px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-teal-500 focus:outline-none">
+                            <option value="Услуги">Услуги</option>
+                            <option value="Инструменты">Инструменты</option>
+                            <option value="Эндодонтия">Эндодонтия</option>
+                            <option value="Расходники">Расходники</option>
+                            <option value="Оборудование">Оборудование</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Наличие</label>
+                        <select id="prod-stock" class="w-full text-sm px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-teal-500 focus:outline-none">
+                            <option value="in_stock">В наличии</option>
+                            <option value="on_order">Под заказ</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Блок загрузки фото с телефона или по ссылке -->
+                <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-2.5">
+                    <label class="block text-xs font-semibold text-slate-700">Фотография товара</label>
+                    <div class="flex items-center gap-3">
+                        <div id="prod-image-preview" class="w-16 h-16 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 text-teal-600">
+                            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                        </div>
+                        <div class="flex-1 space-y-2">
+                            <label class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold px-3 py-2 rounded-xl border border-slate-300 cursor-pointer transition">
+                                <svg class="w-4 h-4 text-teal-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                                <span>Выбрать фото с телефона</span>
+                                <input type="file" id="prod-file-input" accept="image/*" onchange="handleImageUpload(event)" class="hidden">
+                            </label>
+                            <input type="url" id="prod-image-url" oninput="handleImageUrlInput(this.value)" placeholder="Или вставьте ссылку (https://...)" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-teal-500 focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Краткое описание и характеристики</label>
+                    <textarea id="prod-desc" rows="2" placeholder="Оттенок, объем, производитель, особенности применения..." class="w-full text-sm px-3.5 py-2 rounded-xl border border-slate-300 focus:border-teal-500 focus:outline-none"></textarea>
+                </div>
+
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="closeModal('product-form-modal')" class="flex-1 py-3 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm">Отмена</button>
+                    <button type="submit" class="flex-1 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-md shadow-teal-600/20">Сохранить товар</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- МОДАЛЬНОЕ ОКНО: ГЕНЕРАТОР QR-КОДА МАГАЗИНА -->
+    <!-- ===================================================================== -->
+    <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-lg text-slate-900">QR-код магазина</h3>
+                <button onclick="closeModal('qr-modal')" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500">Наведите камеру смартфона, чтобы мгновенно открыть прайс-лист, или скачайте картинку для визиток и наклеек.</p>
+
+            <!-- Контейнер для QR-кода -->
+            <div class="bg-slate-50 border-2 border-dashed border-teal-200 rounded-2xl p-5 flex flex-col items-center justify-center">
+                <div id="qrcode-canvas" class="bg-white p-3 rounded-xl shadow-xs"></div>
+                <span class="text-[11px] font-bold text-teal-700 mt-2.5 tracking-wide uppercase">BIDENT • Сканируй и заказывай</span>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Ссылка для QR-кода (URL вашего сайта)</label>
+                <div class="flex gap-1.5">
+                    <input type="url" id="qr-url-input" placeholder="https://BIDENT.kg" class="flex-1 text-xs px-3 py-2.5 rounded-xl border border-slate-300 focus:border-teal-500 focus:outline-none">
+                    <button onclick="regenerateQR()" class="bg-slate-800 text-white text-xs font-semibold px-3 py-2.5 rounded-xl">Обновить</button>
+                </div>
+            </div>
+
+            <button onclick="downloadQRImage()" class="w-full flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm py-3 rounded-xl shadow-md shadow-teal-600/20 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                <span>Скачать QR-код (PNG)</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- МОДАЛЬНОЕ ОКНО: НАСТРОЙКИ МАГАЗИНА (WHATSAPP И PIN) -->
+    <!-- ===================================================================== -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-lg text-slate-900">Настройки магазина</h3>
+                <button onclick="closeModal('settings-modal')" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Номер WhatsApp для приёма заказов</label>
+                    <input type="tel" id="setting-whatsapp" placeholder="996700123456" class="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-teal-500 focus:outline-none">
+                    <p class="text-[11px] text-slate-400 mt-1">Вводите только цифры с кодом страны (без +)</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Новый PIN-код администратора</label>
+                    <input type="text" id="setting-pin" maxlength="8" inputmode="numeric" placeholder="1234" class="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-teal-500 focus:outline-none">
+                </div>
+            </div>
+            <button onclick="saveStoreSettings()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm py-3 rounded-xl">Сохранить настройки</button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- МОДАЛЬНОЕ ОКНО: ЭКСПОРТ / ИМПОРТ БАЗЫ ТОВАРОВ (JSON) -->
+    <!-- ===================================================================== -->
+    <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-lg text-slate-900">Управление базой</h3>
+                <button onclick="closeModal('backup-modal')" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500">Вы можете скачать файл со всеми товарами и ценами, чтобы перенести каталог на другое устройство.</p>
+            <div class="space-y-2.5">
+                <button onclick="exportCatalogJSON()" class="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs py-3 rounded-xl">
+                    <span>Скачать каталог (JSON)</span>
+                </button>
+                <label class="w-full flex items-center justify-center gap-2 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 font-semibold text-xs py-3 rounded-xl cursor-pointer">
+                    <span>Загрузить каталог из JSON</span>
+                    <input type="file" accept=".json" onchange="importCatalogJSON(event)" class="hidden">
+                </label>
+                <button onclick="resetToDemoCatalog()" class="w-full text-rose-600 hover:bg-rose-50 font-semibold text-xs py-2.5 rounded-xl border border-rose-200 mt-2">
+                    Сбросить до стандартных демо-товаров
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ВСПЛЫВАЮЩЕЕ УВЕДОМЛЕНИЕ (TOAST) -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+        <div id="toast-message" class="bg-slate-900/90 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ЛОГИКА ПРИЛОЖЕНИЯ (JAVASCRIPT) -->
+    <!-- ===================================================================== -->
+    <script>
+        // 1. ПРЕДУСТАНОВЛЕННЫЕ СТОМАТОЛОГИЧЕСКИЕ ТОВАРЫ (Базовые цены указаны в KGS / сомах)
+        const DEFAULT_PRODUCTS = [
+            {
+                id: 'p1',
+                name: 'BIDENT Filtek Z250 (шприц 4г, оттенок A2)',
+                sku: '3M-6020A2',
+                category: 'Услуги',
+                priceKGS: 2450,
+                stock: 'in_stock',
+                iconType: 'syringe',
+                image: '',
+                desc: 'Универсальный микрогибридный светоотверждаемый реставрационный материал от 3M ESPE. Отличная полируемость и высокая прочность для жевательных и фронтальных зубов.'
+            },
+            {
+                id: 'p2',
+                name: 'Адгезив Single Bond Universal (флакон 5 мл)',
+                sku: '3M-41258',
+                category: 'Услуги',
+                priceKGS: 4800,
+                stock: 'in_stock',
+                iconType: 'bottle',
+                image: '',
+                desc: 'Универсальная адгезивная система для всех техник протравливания (самопротравливание, селективное и тотальное). Высокая сила сцепления с дентином и эмалью.'
+            },
+            {
+                id: 'p3',
+                name: 'Файлы машинные ProTaper Universal (6 шт, 25 мм)',
+                sku: 'DNT-PTU25',
+                category: 'Эндодонтия',
+                priceKGS: 2900,
+                stock: 'in_stock',
+                iconType: 'endo',
+                image: '',
+                desc: 'Набор никель-титановых эндодонтических инструментов ассорти (SX, S1, S2, F1, F2, F3) для эффективного формирования корневых каналов.'
+            },
+            {
+                id: 'p4',
+                name: 'Набор диагностический: зеркало, зонд, пинцет',
+                sku: 'HLW-0104',
+                category: 'Инструменты',
+                priceKGS: 1350,
+                stock: 'in_stock',
+                iconType: 'tools',
+                image: '',
+                desc: 'Базовый смотровой набор из медицинской нержавеющей стали с антибликовым покрытием зеркала и эргономичной насечкой на ручках.'
+            },
+            {
+                id: 'p5',
+                name: 'Перчатки нитриловые смотровые неопудренные (100 шт)',
+                sku: 'MED-GLV-M',
+                category: 'Расходники',
+                priceKGS: 680,
+                stock: 'in_stock',
+                iconType: 'gloves',
+                image: '',
+                desc: 'Прочные текстурированные на пальцах диагностические перчатки голубого цвета (размер M). Устойчивы к разрывам и агрессивным растворам.'
+            },
+            {
+                id: 'p6',
+                name: 'Наконечник турбинный с фиброоптикой и кнопкой',
+                sku: 'NSK-PANA-LED',
+                category: 'Оборудование',
+                priceKGS: 8900,
+                stock: 'on_order',
+                iconType: 'handpiece',
+                image: '',
+                desc: 'Высокоскоростной стоматологический турбинный наконечник с керамическими подшипниками, трехточечным спреем и LED-подсветкой.'
+            },
+            {
+                id: 'p7',
+                name: 'Слюноотсосы одноразовые гибкие (упаковка 100 шт)',
+                sku: 'EUR-SAL100',
+                category: 'Расходники',
+                priceKGS: 340,
+                stock: 'in_stock',
+                iconType: 'consumable',
+                image: '',
+                desc: 'Прозрачные слюноотсосы с мягким несъемным наконечником и встроенной металлической проволокой для надежной фиксации формы.'
+            },
+            {
+                id: 'p8',
+                name: 'Гуттаперчевые штифты конусность .04 (60 шт)',
+                sku: 'META-GP04',
+                category: 'Эндодонтия',
+                priceKGS: 520,
+                stock: 'in_stock',
+                iconType: 'endo',
+                image: '',
+                desc: 'Рентгеноконтрастные калиброванные гуттаперчевые штифты высокой эластичности для обтурации корневых каналов методом латеральной конденсации.'
+            }
+        ];
+
+        // Курсы валют относительно KGS
+        const CURRENCIES = {
+            KGS: { symbol: 'сом', rate: 1, decimals: 0 },
+            RUB: { symbol: '₽', rate: 1.08, decimals: 0 },
+            USD: { symbol: '$', rate: 0.0115, decimals: 2 }
+        };
+
+        const CATEGORIES = ['Все', 'Услуги', 'Инструменты', 'Эндодонтия', 'Расходники', 'Оборудование'];
+
+        // Состояние приложения
+        let state = {
+            products: [],
+            cart: {}, // { productId: quantity }
+            selectedCategory: 'Все',
+            searchQuery: '',
+            sortBy: 'default',
+            currency: 'KGS',
+            isAdmin: false,
+            pin: '1234',
+            whatsappPhone: '996700000000',
+            tempUploadImage: ''
+        };
+
+        // 2. ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromStorage();
+            renderCategories();
+            renderProducts();
+            updateCartUI();
+            initQRCode();
+
+            // Слушатели поиска, сортировки и валюты
+            document.getElementById('search-input').addEventListener('input', (e) => {
+                state.searchQuery = e.target.value.trim();
+                document.getElementById('clear-search').classList.toggle('hidden', !state.searchQuery);
+                renderProducts();
+            });
+
+            document.getElementById('sort-select').addEventListener('change', (e) => {
+                state.sortBy = e.target.value;
+                renderProducts();
+            });
+
+            document.getElementById('currency-select').value = state.currency;
+            document.getElementById('currency-select').addEventListener('change', (e) => {
+                state.currency = e.target.value;
+                saveToStorage();
+                renderProducts();
+                updateCartUI();
+            });
+        });
+
+        // 3. РАБОТА С LOCALSTORAGE
+        function loadFromStorage() {
+            try {
+                const savedProducts = localStorage.getItem('BIDENT_products');
+                state.products = savedProducts ? JSON.parse(savedProducts) : [...DEFAULT_PRODUCTS];
+
+                const savedCart = localStorage.getItem('BIDENT_cart');
+                state.cart = savedCart ? JSON.parse(savedCart) : {};
+
+                const savedSettings = localStorage.getItem('BIDENT_settings');
+                if (savedSettings) {
+                    const parsed = JSON.parse(savedSettings);
+                    state.currency = parsed.currency || 'KGS';
+                    state.pin = parsed.pin || '1234';
+                    state.whatsappPhone = parsed.whatsappPhone || '996700000000';
+                }
+            } catch (err) {
+                console.error('Ошибка чтения localStorage:', err);
+                state.products = [...DEFAULT_PRODUCTS];
+            }
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem('BIDENT_products', JSON.stringify(state.products));
+                localStorage.setItem('BIDENT_cart', JSON.stringify(state.cart));
+                localStorage.setItem('BIDENT_settings', JSON.stringify({
+                    currency: state.currency,
+                    pin: state.pin,
+                    whatsappPhone: state.whatsappPhone
+                }));
+            } catch (err) {
+                showToast('Внимание: память браузера переполнена (уменьшите размер фото)');
+            }
+        }
+
+        // 4. ФОРМАТИРОВАНИЕ ЦЕН И SVG-ИКОНКИ ТОВАРОВ
+        function formatPrice(priceKGS) {
+            const curr = CURRENCIES[state.currency];
+            const converted = priceKGS * curr.rate;
+            const formatted = curr.decimals === 0
+                ? Math.round(converted).toLocaleString('ru-RU')
+                : converted.toFixed(curr.decimals);
+            return `${formatted} ${curr.symbol}`;
+        }
+
+        function getMedicalIllustrationSVG(type) {
+            const icons = {
+                syringe: `<svg class="w-14 h-14 text-teal-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m18 2 4 4M17 7l3-3M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5M9 11l4 4M5 19l-3 3M14 4l6 6"/></svg>`,
+                bottle: `<svg class="w-14 h-14 text-cyan-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 3h6v3H9zM8 6h8l1 3v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9l1-3z"/><path d="M7 12h10M7 16h10"/></svg>`,
+                endo: `<svg class="w-14 h-14 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 3v18M12 3v18M17 3v18M5 6h4M10 9h4M15 12h4M5 14h4M10 17h4"/></svg>`,
+                tools: `<svg class="w-14 h-14 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="15" cy="7" r="4"/><path d="m12.2 9.8-7.7 7.7a1.5 1.5 0 0 0 2.1 2.1l7.7-7.7"/><path d="M4 4l5 5"/></svg>`,
+                gloves: `<svg class="w-14 h-14 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>`,
+                handpiece: `<svg class="w-14 h-14 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 18l11-11 4 4-11 11H4v-4z"/><path d="M15 7l2-2 3 3-2 2"/><path d="M19 5l2-2"/></svg>`,
+                consumable: `<svg class="w-14 h-14 text-teal-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12h6M12 9v6"/></svg>`
+            };
+            return icons[type] || icons.consumable;
+        }
+
+        function renderProductVisual(product, imgClass = 'w-full h-full object-contain') {
+            if (product.image) {
+                return `<img src="${product.image}" alt="${product.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="${imgClass}">
+                        <div class="hidden w-full h-full items-center justify-center">${getMedicalIllustrationSVG(product.iconType)}</div>`;
+            }
+            return getMedicalIllustrationSVG(product.iconType);
+        }
+
+        // 5. РЕНДЕР КАТЕГОРИЙ И КАТАЛОГА
+        function renderCategories() {
+            const container = document.getElementById('categories-bar');
+            container.innerHTML = CATEGORIES.map(cat => {
+                const active = state.selectedCategory === cat;
+                return `<button onclick="selectCategory('${cat}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+                    active
+                        ? 'bg-teal-600 text-white shadow-sm shadow-teal-600/20'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                }">${cat}</button>`;
+            }).join('');
+        }
+
+        function selectCategory(cat) {
+            state.selectedCategory = cat;
+            renderCategories();
+            renderProducts();
+        }
+
+        function clearSearch() {
+            state.searchQuery = '';
+            const input = document.getElementById('search-input');
+            input.value = '';
+            document.getElementById('clear-search').classList.add('hidden');
+            renderProducts();
+        }
+
+        function resetFilters() {
+            state.selectedCategory = 'Все';
+            state.sortBy = 'default';
+            document.getElementById('sort-select').value = 'default';
+            clearSearch();
+            renderCategories();
+        }
+
+        function renderProducts() {
+            let filtered = [...state.products];
+
+            // Фильтр по категории
+            if (state.selectedCategory !== 'Все') {
+                filtered = filtered.filter(p => p.category === state.selectedCategory);
+            }
+
+            // Поиск
+            if (state.searchQuery) {
+                const q = state.searchQuery.toLowerCase();
+                filtered = filtered.filter(p =>
+                    p.name.toLowerCase().includes(q) ||
+                    (p.sku && p.sku.toLowerCase().includes(q)) ||
+                    (p.desc && p.desc.toLowerCase().includes(q))
+                );
+            }
+
+            // Сортировка
+            if (state.sortBy === 'price-asc') {
+                filtered.sort((a, b) => a.priceKGS - b.priceKGS);
+            } else if (state.sortBy === 'price-desc') {
+                filtered.sort((a, b) => b.priceKGS - a.priceKGS);
+            } else if (state.sortBy === 'available') {
+                filtered = filtered.filter(p => p.stock === 'in_stock');
+            }
+
+            document.getElementById('catalog-count').textContent = `Найдено товаров: ${filtered.length}`;
+
+            const grid = document.getElementById('products-grid');
+            const empty = document.getElementById('empty-state');
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            grid.innerHTML = filtered.map(product => {
+                const qtyInCart = state.cart[product.id] || 0;
+                const isAvailable = product.stock === 'in_stock';
+
+                return `
+                <article class="bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition flex flex-col overflow-hidden relative">
+                    <!-- Бейдж наличия -->
+                    <span class="absolute top-2.5 left-2.5 z-10 text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        isAvailable ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'
+                    }">
+                        ${isAvailable ? 'В наличии' : 'Под заказ'}
+                    </span>
+
+                    <!-- Кнопки редактирования/удаления в режиме админа -->
+                    ${state.isAdmin ? `
+                        <div class="absolute top-2 right-2 z-10 flex gap-1">
+                            <button onclick="openProductForm('${product.id}')" title="Редактировать" class="w-8 h-8 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 shadow-sm flex items-center justify-center">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                            </button>
+                            <button onclick="deleteProduct('${product.id}')" title="Удалить" class="w-8 h-8 rounded-xl bg-rose-500 hover:bg-rose-600 text-white shadow-sm flex items-center justify-center">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                            </button>
+                        </div>
+                    ` : ''}
+
+                    <!-- Изображение товара (клик открывает подробности) -->
+                    <div onclick="openProductDetail('${product.id}')" class="h-32 sm:h-36 bg-slate-50/80 p-3 flex items-center justify-center cursor-pointer border-b border-slate-100">
+                        ${renderProductVisual(product)}
+                    </div>
+
+                    <!-- Информация о товаре -->
+                    <div class="p-3 flex-1 flex flex-col justify-between">
+                        <div onclick="openProductDetail('${product.id}')" class="cursor-pointer">
+                            <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
+                                <span>${product.category}</span>
+                                <span class="font-mono">${product.sku || ''}</span>
+                            </div>
+                            <h3 class="font-semibold text-xs sm:text-sm text-slate-800 line-clamp-2 leading-snug mb-2">${product.name}</h3>
+                        </div>
+
+                        <div class="pt-1">
+                            <div class="font-extrabold text-sm sm:text-base text-slate-900 mb-2">${formatPrice(product.priceKGS)}</div>
+
+                            ${qtyInCart === 0 ? `
+                                <button onclick="addToCart('${product.id}')" class="w-full py-2 px-3 rounded-xl bg-teal-50 hover:bg-teal-600 text-teal-700 hover:text-white font-bold text-xs border border-teal-200 hover:border-teal-600 active:scale-95 transition">
+                                    + В корзину
+                                </button>
+                            ` : `
+                                <div class="flex items-center justify-between bg-teal-600 text-white rounded-xl p-1">
+                                    <button onclick="changeQty('${product.id}', -1)" class="w-7 h-7 rounded-lg hover:bg-teal-700 flex items-center justify-center font-bold text-base">−</button>
+                                    <span class="font-bold text-xs">${qtyInCart} шт</span>
+                                    <button onclick="changeQty('${product.id}', 1)" class="w-7 h-7 rounded-lg hover:bg-teal-700 flex items-center justify-center font-bold text-base">+</button>
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        // 6. ДЕТАЛЬНЫЙ ПРОСМОТР ТОВАРА
+        function openProductDetail(id) {
+            const product = state.products.find(p => p.id === id);
+            if (!product) return;
+
+            document.getElementById('detail-image-container').innerHTML = renderProductVisual(product, 'max-h-48 object-contain rounded-xl');
+            document.getElementById('detail-category').textContent = product.category;
+            document.getElementById('detail-sku').textContent = product.sku ? `Арт: ${product.sku}` : '';
+            document.getElementById('detail-title').textContent = product.name;
+            document.getElementById('detail-price').textContent = formatPrice(product.priceKGS);
+
+            const stockEl = document.getElementById('detail-stock');
+            const isAvailable = product.stock === 'in_stock';
+            stockEl.textContent = isAvailable ? 'В наличии на складе' : 'Доставка под заказ';
+            stockEl.className = `text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                isAvailable ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+            }`;
+
+            document.getElementById('detail-desc').textContent = product.desc || 'Описание товара отсутствует.';
+
+            const addBtn = document.getElementById('detail-add-btn');
+            addBtn.onclick = () => {
+                addToCart(product.id);
+                closeModal('product-detail-modal');
+            };
+
+            openModal('product-detail-modal');
+        }
+
+        // 7. КОРЗИНА И ОФОРМЛЕНИЕ ЗАКАЗА
+        function addToCart(productId) {
+            state.cart[productId] = (state.cart[productId] || 0) + 1;
+            saveToStorage();
+            renderProducts();
+            updateCartUI();
+            showToast('Товар добавлен в корзину');
+        }
+
+        function changeQty(productId, delta) {
+            const current = state.cart[productId] || 0;
+            const next = current + delta;
+            if (next <= 0) {
+                delete state.cart[productId];
+            } else {
+                state.cart[productId] = next;
+            }
+            saveToStorage();
+            renderProducts();
+            updateCartUI();
+            if (!document.getElementById('cart-drawer').classList.contains('hidden')) {
+                renderCartDrawer();
+            }
+        }
+
+        function getCartSummary() {
+            let totalCount = 0;
+            let totalKGS = 0;
+            const items = [];
+
+            for (const [id, qty] of Object.entries(state.cart)) {
+                const product = state.products.find(p => p.id === id);
+                if (product && qty > 0) {
+                    totalCount += qty;
+                    totalKGS += product.priceKGS * qty;
+                    items.push({ product, qty });
+                }
+            }
+            return { items, totalCount, totalKGS };
+        }
+
+        function updateCartUI() {
+            const { totalCount, totalKGS } = getCartSummary();
+            document.getElementById('cart-badge').textContent = totalCount;
+            document.getElementById('cart-total-bar').textContent = formatPrice(totalKGS);
+        }
+
+        function openCartDrawer() {
+            renderCartDrawer();
+            openModal('cart-drawer');
+        }
+
+        function renderCartDrawer() {
+            const { items, totalKGS } = getCartSummary();
+            const listEl = document.getElementById('cart-items-list');
+            const formSec = document.getElementById('checkout-form-section');
+            const footerEl = document.getElementById('cart-footer');
+
+            if (items.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-10">
+                        <p class="font-bold text-slate-700 text-sm">Корзина пока пуста</p>
+                        <p class="text-xs text-slate-400 mt-1">Выберите необходимые стоматологические материалы из каталога</p>
+                    </div>`;
+                formSec.classList.add('hidden');
+                footerEl.classList.add('hidden');
+                return;
+            }
+
+            formSec.classList.remove('hidden');
+            footerEl.classList.remove('hidden');
+            document.getElementById('drawer-total-sum').textContent = formatPrice(totalKGS);
+
+            listEl.innerHTML = items.map(({ product, qty }) => `
+                <div class="flex items-center gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                    <div class="w-12 h-12 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-1 shrink-0">
+                        ${renderProductVisual(product)}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="font-semibold text-xs text-slate-800 truncate">${product.name}</h4>
+                        <div class="text-xs font-bold text-teal-700 mt-0.5">${formatPrice(product.priceKGS * qty)}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl p-1">
+                        <button onclick="changeQty('${product.id}', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">−</button>
+                        <span class="w-6 text-center text-xs font-bold">${qty}</span>
+                        <button onclick="changeQty('${product.id}', 1)" class="w-7 h-7 rounded-lg bg-teal-600 text-white font-bold">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function buildOrderText() {
+            const { items, totalKGS } = getCartSummary();
+            const name = document.getElementById('order-name').value.trim();
+            const phone = document.getElementById('order-phone').value.trim();
+            const address = document.getElementById('order-address').value.trim();
+
+            if (!name || !phone) {
+                showToast('Пожалуйста, укажите имя врача/клиники и телефон');
+                return null;
+            }
+
+            let text = `🦷 *НОВЫЙ ЗАКАЗ — BIDENT*\n\n`;
+            items.forEach((item, idx) => {
+                text += `${idx + 1}. ${item.product.name} (${item.product.sku || 'б/а'}) — *${item.qty} шт.* × ${formatPrice(item.product.priceKGS)}\n`;
+            });
+            text += `\n💰 *Итого: ${formatPrice(totalKGS)}*\n`;
+            text += `──────────────────\n`;
+            text += `👨‍⚕️ *Клиника / Врач:* ${name}\n`;
+            text += `📞 *Телефон:* ${phone}\n`;
+            if (address) text += `📍 *Адрес / Комментарий:* ${address}\n`;
+
+            return text;
+        }
+
+        function sendOrderWhatsApp() {
+            const text = buildOrderText();
+            if (!text) return;
+            const cleanPhone = state.whatsappPhone.replace(/\D/g, '');
+            const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+
+        function copyOrderForTelegram() {
+            const text = buildOrderText();
+            if (!text) return;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text.replace(/\*/g, '');
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            showToast('Текст заказа скопирован! Вставьте его в Telegram');
+        }
+
+        // 8. РЕЖИМ АДМИНИСТРАТОРА (РЕДАКТИРОВАНИЕ КАТАЛОГА)
+        function handleAdminButtonClick() {
+            if (state.isAdmin) {
+                logoutAdmin();
+            } else {
+                document.getElementById('admin-pin-input').value = '';
+                openModal('admin-login-modal');
+                setTimeout(() => document.getElementById('admin-pin-input').focus(), 100);
+            }
+        }
+
+        function verifyAdminPin() {
+            const entered = document.getElementById('admin-pin-input').value.trim();
+            if (entered === state.pin) {
+                state.isAdmin = true;
+                closeModal('admin-login-modal');
+                updateAdminUI();
+                showToast('Режим редактирования включен');
+            } else {
+                showToast('Неверный PIN-код');
+            }
+        }
+
+        function logoutAdmin() {
+            state.isAdmin = false;
+            updateAdminUI();
+            showToast('Вы вышли из режима администратора');
+        }
+
+        function updateAdminUI() {
+            document.getElementById('admin-badge').classList.toggle('hidden', !state.isAdmin);
+            document.getElementById('admin-toolbar').classList.toggle('hidden', !state.isAdmin);
+            document.getElementById('admin-btn-label').textContent = state.isAdmin ? 'Выйти' : 'Админ';
+
+            const btn = document.getElementById('admin-toggle-btn');
+            if (state.isAdmin) {
+                btn.classList.add('border-amber-400', 'bg-amber-50');
+            } else {
+                btn.classList.remove('border-amber-400', 'bg-amber-50');
+            }
+            renderProducts();
+        }
+
+        // Добавление и редактирование товара
+        function openProductForm(productId = null) {
+            state.tempUploadImage = '';
+            document.getElementById('prod-file-input').value = '';
+
+            if (productId) {
+                const product = state.products.find(p => p.id === productId);
+                if (!product) return;
+                document.getElementById('form-modal-title').textContent = 'Редактировать товар';
+                document.getElementById('edit-product-id').value = product.id;
+                document.getElementById('prod-name').value = product.name;
+                document.getElementById('prod-price').value = product.priceKGS;
+                document.getElementById('prod-sku').value = product.sku || '';
+                document.getElementById('prod-category').value = product.category;
+                document.getElementById('prod-stock').value = product.stock;
+                document.getElementById('prod-image-url').value = product.image && !product.image.startsWith('data:') ? product.image : '';
+                document.getElementById('prod-desc').value = product.desc || '';
+                state.tempUploadImage = product.image || '';
+                updateFormImagePreview(product.image);
+            } else {
+                document.getElementById('form-modal-title').textContent = 'Добавить новый товар';
+                document.getElementById('edit-product-id').value = '';
+                document.getElementById('product-form').reset();
+                updateFormImagePreview('');
+            }
+            openModal('product-form-modal');
+        }
+
+        // Сжатие и загрузка фото с галереи смартфона
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    // Сжимаем фото до 450px по ширине, чтобы экономить память localStorage
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 450;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+                    state.tempUploadImage = compressedDataUrl;
+                    document.getElementById('prod-image-url').value = '';
+                    updateFormImagePreview(compressedDataUrl);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleImageUrlInput(url) {
+            state.tempUploadImage = url.trim();
+            updateFormImagePreview(state.tempUploadImage);
+        }
+
+        function updateFormImagePreview(src) {
+            const box = document.getElementById('prod-image-preview');
+            if (src) {
+                box.innerHTML = `<img src="${src}" class="w-full h-full object-cover">`;
+            } else {
+                box.innerHTML = `<svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>`;
+            }
+        }
+
+        function saveProduct(event) {
+            event.preventDefault();
+            const id = document.getElementById('edit-product-id').value;
+            const category = document.getElementById('prod-category').value;
+
+            const iconMap = {
+                'Услуги': 'syringe',
+                'Инструменты': 'tools',
+                'Эндодонтия': 'endo',
+                'Расходники': 'consumable',
+                'Оборудование': 'handpiece'
+            };
+
+            const productData = {
+                id: id || 'p_' + Date.now(),
+                name: document.getElementById('prod-name').value.trim(),
+                priceKGS: parseFloat(document.getElementById('prod-price').value) || 0,
+                sku: document.getElementById('prod-sku').value.trim(),
+                category: category,
+                stock: document.getElementById('prod-stock').value,
+                iconType: iconMap[category] || 'consumable',
+                image: state.tempUploadImage,
+                desc: document.getElementById('prod-desc').value.trim()
+            };
+
+            if (id) {
+                const idx = state.products.findIndex(p => p.id === id);
+                if (idx !== -1) state.products[idx] = productData;
+                showToast('Изменения сохранены');
+            } else {
+                state.products.unshift(productData);
+                showToast('Новый товар добавлен в каталог');
+            }
+
+            saveToStorage();
+            renderProducts();
+            updateCartUI();
+            closeModal('product-form-modal');
+        }
+
+        function deleteProduct(productId) {
+            state.products = state.products.filter(p => p.id !== productId);
+            delete state.cart[productId];
+            saveToStorage();
+            renderProducts();
+            updateCartUI();
+            showToast('Товар удален');
+        }
+
+        // 9. НАСТРОЙКИ И ЭКСПОРТ/ИМПОРТ БАЗЫ
+        function saveStoreSettings() {
+            const wa = document.getElementById('setting-whatsapp').value.trim();
+            const newPin = document.getElementById('setting-pin').value.trim();
+            if (wa) state.whatsappPhone = wa;
+            if (newPin && newPin.length >= 4) state.pin = newPin;
+            saveToStorage();
+            closeModal('settings-modal');
+            showToast('Настройки магазина обновлены');
+        }
+
+        function exportCatalogJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state.products, null, 2));
+            const a = document.createElement('a');
+            a.setAttribute("href", dataStr);
+            a.setAttribute("download", "BIDENT_catalog.json");
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast('Файл каталога скачан');
+        }
+
+        function importCatalogJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported)) {
+                        state.products = imported;
+                        saveToStorage();
+                        renderProducts();
+                        closeModal('backup-modal');
+                        showToast(`Загружено товаров: ${imported.length}`);
+                    } else {
+                        showToast('Неверный формат файла JSON');
+                    }
+                } catch (err) {
+                    showToast('Ошибка чтения файла');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetToDemoCatalog() {
+            state.products = [...DEFAULT_PRODUCTS];
+            state.cart = {};
+            saveToStorage();
+            renderProducts();
+            updateCartUI();
+            closeModal('backup-modal');
+            showToast('Каталог восстановлен до демо-версии');
+        }
+
+        // Скачивание готового автономного файла index.html со всеми внесенными изменениями
+        function downloadSiteHTML() {
+            try {
+                // Клонируем текущий документ, чтобы вшить актуальные товары и настройки прямо в код
+                const docClone = document.documentElement.cloneNode(true);
+                
+                // Скрываем админ-панель и модальные окна в скачиваемой версии для покупателей
+                const adminToolbar = docClone.querySelector('#admin-toolbar');
+                if (adminToolbar) adminToolbar.classList.add('hidden');
+                const adminBadge = docClone.querySelector('#admin-badge');
+                if (adminBadge) adminBadge.classList.add('hidden');
+                const adminLabel = docClone.querySelector('#admin-btn-label');
+                if (adminLabel) adminLabel.textContent = 'Админ';
+
+                // Обновляем массив DEFAULT_PRODUCTS в скрипте, чтобы при открытии на других телефонах были ваши товары
+                let htmlContent = '<!DOCTYPE html>\n' + docClone.outerHTML;
+                const productsJson = JSON.stringify(state.products, null, 4);
+                htmlContent = htmlContent.replace(
+                    /const DEFAULT_PRODUCTS = \[[\s\S]*?\];/,
+                    `const DEFAULT_PRODUCTS = ${productsJson};`
+                );
+
+                // Подставляем актуальный номер WhatsApp и PIN в код
+                htmlContent = htmlContent.replace(
+                    /pin: '.*?',/,
+                    `pin: '${state.pin}',`
+                ).replace(
+                    /whatsappPhone: '.*?'/,
+                    `whatsappPhone: '${state.whatsappPhone}'`
+                );
+
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'index.html';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+
+                showToast('Файл index.html скачан в папку «Загрузки»!');
+            } catch (err) {
+                console.error(err);
+                showToast('Ошибка при скачивании файла');
+            }
+        }
+
+        // 10. ГЕНЕРАТОР QR-КОДА
+        let qrInstance = null;
+
+        function initQRCode() {
+            const currentUrl = window.location.href.startsWith('http')
+                ? window.location.href
+                : 'https://BIDENT.kg';
+            document.getElementById('qr-url-input').value = currentUrl;
+            generateQR(currentUrl);
+        }
+
+        function generateQR(url) {
+            const container = document.getElementById('qrcode-canvas');
+            container.innerHTML = '';
+            qrInstance = new QRCode(container, {
+                text: url,
+                width: 180,
+                height: 180,
+                colorDark: '#0f172a',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        }
+
+        function regenerateQR() {
+            const url = document.getElementById('qr-url-input').value.trim();
+            if (!url) {
+                showToast('Введите корректную ссылку');
+                return;
+            }
+            generateQR(url);
+            showToast('QR-код обновлен');
+        }
+
+        function downloadQRImage() {
+            const canvas = document.querySelector('#qrcode-canvas canvas');
+            if (!canvas) return;
+            const link = document.createElement('a');
+            link.download = 'BIDENT-QR.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('QR-код сохранен в загрузки');
+        }
+
+        // 11. УПРАВЛЕНИЕ МОДАЛЬНЫМИ ОКНАМИ И УВЕДОМЛЕНИЯМИ
+        function openModal(id) {
+            if (id === 'settings-modal') {
+                document.getElementById('setting-whatsapp').value = state.whatsappPhone;
+                document.getElementById('setting-pin').value = state.pin;
+            }
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+  </script> 
+
+<div style="background: #ffffff; padding: 20px; text-align: center; margin: 20px auto 80px; border-radius: 12px; max-width: 600px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); font-family: sans-serif;">
+  <h3 style="margin-top: 0;">Наши контакты</h3>
+  <p>Телефон: <a href="tel:+996550508547">+996 (550) 508547</a></p>
+  <p>WhatsApp: <a href="https://wa.me" target="_blank">Написать в WhatsApp</a></p>
+  <p>Адрес: г. Бишкек, ул.Курманжан-Датка , 1</p>
+</div>
+</div> 
+<div style="background: #ffffff; padding: 24px; text-align: center; margin: 20px auto 95px; border-radius: 12px; max-width: 600px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); font-family: sans-serif;">
+  <h3 style="margin-top: 0; color: #111; font-size: 20px;">💳 Оплата заказа</h3>
+  <p style="color: #555; font-size: 14px; margin-bottom: 16px;">Вы можете оплатить заказ переводом на электронный кошелек или по единому QR-коду:</p>
+  
+  <div style="background: #f4f6f8; padding: 15px; border-radius: 10px; margin-bottom: 15px;">
+    <p style="margin: 0 0 8px; font-weight: bold; color: #222;">MBANK / О!Деньги / Бакай / Элкарт</p>
+    <p style="margin: 0 0 10px; font-size: 18px; font-weight: bold; color: #007bff;" id="pay-phone">+996 500 06-59-37</p>
+    <p style="margin: 0 0 12px; font-size: 13px; color: #666;">Получатель: Имя Ф. (Уланбек.Т)</p>
+    <button onclick="navigator.clipboard.writeText('0500065937'); alert('Номер для оплаты скопирован!');" style="background: #10b981; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 14px;">
+      Скопировать номер
+    </button>
+  </div>
+
+  <!-- Если у вас есть картинка QR-кода из банка, положите её рядом с файлом сайта под именем qr-pay.png -->
+  <div style="margin: 15px 0;">
+    <p style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">Оплата по QR-коду:</p>
+    <img src="qr-pay.jpg" alt="QR для оплаты" style="width: 180px; height: 180px; border: 1px solid #ddd; border-radius: 8px; display: inline-block;" onerror="this.style.display='none'">
+  </div>
+
+  <p style="font-size: 13px; color: #666; margin-top: 15px; margin-bottom: 0;">
+    После перевода отправьте скриншот чека нам в <a href="https://wa.me" target="_blank" style="color: #10b981; font-weight: bold;">WhatsApp</a> для подтверждения заказа.
+  </p>
+</div>
+<div style="background: #ffffff; padding: 24px; text-align: left; margin: 20px auto 95px; border-radius: 12px; max-width: 600px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); font-family: sans-serif;">
+  <h3 style="margin-top: 0; color: #111; font-size: 20px; text-align: center;">🚚 Доставка и отправка</h3>
+  
+  <div style="background: #f4f6f8; padding: 15px; border-radius: 10px; margin-bottom: 12px;">
+    <p style="margin: 0 0 6px; font-weight: bold; color: #222; font-size: 16px;">🏙 По городу Бишкек:</p>
+    <p style="margin: 0; font-size: 14px; color: #555; line-height: 1.4;">
+      Доставка курьером (Яндекс / курьерская служба) в день заказа. Стоимость — по тарифу курьера или бесплатно при заказе от 3000 сом.
+    </p>
+  </div>
+
+  <div style="background: #f4f6f8; padding: 15px; border-radius: 10px;">
+    <p style="margin: 0 0 6px; font-weight: bold; color: #222; font-size: 16px;">🏔 По регионам Кыргызстана:</p>
+    <p style="margin: 0; font-size: 14px; color: #555; line-height: 1.4;">
+      Отправка во все области и города (Ош, Джалал-Абад, Каракол, Нарын, Талас, Баткен) через межгороднее такси, маршрутки или почтовые службы после полной оплаты заказа.
+    </p>
+  </div>
+</div>
+</body>
+</html>
